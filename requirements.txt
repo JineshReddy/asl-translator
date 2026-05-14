@@ -1,0 +1,27 @@
+# ISL Translator — Python dependencies
+# Install: pip install -r requirements.txt
+
+# Web framework
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+python-multipart>=0.0.9
+
+# WebSocket support (used by FastAPI)
+websockets>=12.0
+
+# Machine learning
+tensorflow>=2.15.0
+scikit-learn>=1.4.0
+pandas>=2.1.0
+numpy>=1.26.0
+joblib>=1.3.0
+
+# Data collection (optional — only needed for collect_data.py)
+opencv-python>=4.9.0.80
+mediapipe>=0.10.14
+
+# Tunnel (universal link for all devices — no SSL/firewall hassle)
+pyngrok>=7.0.0
+
+# SSL cert generation (optional — only needed for local HTTPS without tunnel)
+cryptography>=42.0.0

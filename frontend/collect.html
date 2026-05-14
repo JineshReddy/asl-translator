@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>ASL Data Collector — Letters & Words</title>
+<style>
+  :root {
+    --bg:#0d0f1a; --surface:#161928; --card:#1e2235;
+    --accent:#7c5cfc; --accent2:#00e5ff;
+    --green:#00e676; --warn:#ff9100; --red:#ff5252;
+    --text:#e8eaf6; --muted:#7986a3; --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100dvh;overflow-x:hidden}
+
+  header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--surface);border-bottom:1px solid #ffffff12;position:sticky;top:0;z-index:100}
+  header h1{font-size:1rem;font-weight:700}
+  header h1 span{color:var(--accent)}
+  #totalBadge{background:var(--accent);color:#fff;font-size:.75rem;font-weight:700;padding:3px 10px;border-radius:20px}
+
+  #camWrap{position:relative;width:100%;max-width:480px;margin:0 auto;background:#000;aspect-ratio:4/3;overflow:hidden}
+  #video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+  #canvas{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1)}
+
+  #statusBar{position:absolute;bottom:0;left:0;right:0;padding:8px 12px;background:linear-gradient(transparent,#000d);display:flex;align-items:center;gap:8px;font-size:.82rem}
+  #handDot{width:12px;height:12px;border-radius:50%;background:var(--red);flex-shrink:0;transition:background .15s}
+  #handDot.one{background:var(--warn);box-shadow:0 0 8px var(--warn)}
+  #handDot.two{background:var(--green);box-shadow:0 0 8px var(--green)}
+  #statusText{color:#fff}
+
+  #activePill{position:absolute;top:10px;right:10px;background:#7c5cfccc;backdrop-filter:blur(8px);border-radius:12px;width:60px;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:1.8rem;font-weight:900;color:#fff;opacity:0;transition:opacity .2s}
+  #activePill.show{opacity:1}
+  #activePill small{font-size:.5rem;font-weight:500;letter-spacing:.5px}
+
+  /* hand count badge */
+  #handCount{position:absolute;top:10px;left:10px;background:#000c;border-radius:8px;padding:4px 8px;font-size:.7rem;font-weight:700;color:var(--muted)}
+  #handCount.one{color:var(--warn)}
+  #handCount.two{color:var(--green)}
+
+  #flash{position:absolute;inset:0;background:#ffffff55;opacity:0;pointer-events:none;transition:opacity .06s}
+  #flash.on{opacity:1}
+
+  /* ── Countdown overlay ── */
+  #countdownOverlay{
+    position:absolute;inset:0;
+    background:#000a;
+    display:flex;flex-direction:column;
+    align-items:center;justify-content:center;
+    opacity:0;pointer-events:none;
+    transition:opacity .3s;
+  }
+  #countdownOverlay.show{opacity:1;pointer-events:auto}
+  #countdownNum{
+    font-size:5rem;font-weight:900;color:#fff;
+    text-shadow:0 0 40px var(--accent2);
+    transition:transform .15s;
+  }
+  #countdownNum.pulse{transform:scale(1.3)}
+  #countdownMsg{
+    font-size:.9rem;font-weight:600;color:var(--accent2);
+    margin-top:8px;letter-spacing:.5px;
+  }
+  /* Recording ring around camera when auto-recording */
+  #camWrap.recording::after{
+    content:'';
+    position:absolute;inset:0;
+    border:4px solid var(--red);
+    border-radius:0;
+    animation:recordPulse 1s ease-in-out infinite;
+    pointer-events:none;
+  }
+  @keyframes recordPulse{
+    0%,100%{opacity:1} 50%{opacity:.3}
+  }
+
+  #recRow{max-width:480px;margin:0 auto;padding:10px 12px;display:flex;gap:8px}
+  #btnRecord{flex:2;padding:14px;border-radius:var(--radius);border:none;background:var(--green);color:#000;font-size:1rem;font-weight:800;cursor:pointer;transition:opacity .15s,transform .1s}
+  #btnRecord:active{transform:scale(.96)}
+  #btnRecord:disabled{background:#2a2d45;color:var(--muted)}
+  #btnHold{flex:1;padding:14px;border-radius:var(--radius);border:none;background:var(--accent);color:#fff;font-size:.85rem;font-weight:700;cursor:pointer;transition:opacity .15s,transform .1s}
+  #btnHold:active{transform:scale(.96)}
+  #btnHold.active{background:var(--warn)}
+  /* Auto button — orange, stands out */
+  #btnAuto{flex:1;padding:14px;border-radius:var(--radius);border:none;background:var(--warn);color:#000;font-size:.82rem;font-weight:800;cursor:pointer;transition:opacity .15s,transform .1s}
+  #btnAuto:active{transform:scale(.96)}
+  #btnAuto:disabled{background:#2a2d45;color:var(--muted)}
+
+  #ctrlRow{max-width:480px;margin:0 auto;padding:0 12px 8px;display:flex;gap:8px}
+  .sm-btn{flex:1;padding:9px 6px;border-radius:10px;border:none;background:#2a2d45;color:var(--text);font-size:.78rem;font-weight:600;cursor:pointer;transition:opacity .15s,transform .1s}
+  .sm-btn:active{transform:scale(.95)}
+  #holdCounter{flex:1;display:flex;align-items:center;justify-content:center;background:#11131e;border-radius:10px;font-size:.8rem;font-weight:700;color:var(--accent2)}
+
+  #progressWrap{max-width:480px;margin:0 auto;padding:0 12px 8px}
+  #progressLabel{font-size:.7rem;color:var(--muted);margin-bottom:5px}
+  #progressBar{height:6px;background:#2a2d45;border-radius:6px;overflow:hidden}
+  #progressFill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:6px;transition:width .4s ease}
+
+  #infoBanner{max-width:480px;margin:0 auto 6px;padding:8px 14px;background:#7c5cfc18;border-left:3px solid var(--accent);font-size:.75rem;color:var(--muted);line-height:1.5}
+
+  #gridWrap{max-width:480px;margin:0 auto;padding:0 10px 20px}
+  #gridTitle{font-size:.7rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;padding:0 2px}
+  #letterGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+  .ltr-btn{aspect-ratio:1;border-radius:10px;border:2px solid transparent;background:var(--card);color:var(--text);font-size:.9rem;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;user-select:none;-webkit-user-select:none;touch-action:manipulation;transition:all .12s}
+  .ltr-btn:active{transform:scale(.92)}
+  .ltr-btn.selected{background:var(--accent);border-color:var(--accent2)}
+  .ltr-btn .cnt{font-size:.48rem;font-weight:500;color:var(--muted)}
+  .ltr-btn.selected .cnt{color:#dde}
+  .ltr-btn.tier1{border-color:#00e67644}
+  .ltr-btn.tier2{border-color:#00e676aa}
+  .ltr-btn.tier3{border-color:var(--green);background:#00e6760d}
+
+  #trainSection{max-width:480px;margin:0 auto;padding:0 12px 32px}
+  #trainNote{background:var(--card);border-radius:var(--radius);padding:12px 14px;font-size:.78rem;color:var(--muted);line-height:1.6}
+  #trainNote strong{color:var(--accent2)}
+  #trainNote code{background:#11131e;padding:2px 7px;border-radius:5px;color:var(--accent);font-size:.78rem}
+
+  #debugBox{max-width:480px;margin:0 auto 4px;padding:6px 14px;background:#ff52520d;border-left:3px solid var(--red);font-size:.72rem;color:var(--warn);display:none}
+  #debugBox.show{display:block}
+
+  /* ── Delete action bar (shown when a letter is selected) ── */
+  #deleteRow{max-width:480px;margin:0 auto;padding:0 12px 6px;display:none;gap:8px}
+  #deleteRow.show{display:flex}
+  #btnDeleteLetter{
+    flex:1;padding:10px;border-radius:var(--radius);border:none;
+    background:#ff52521a;color:var(--red);font-size:.82rem;font-weight:700;
+    cursor:pointer;border:1px solid #ff525244;transition:all .15s;
+  }
+  #btnDeleteLetter:active{background:#ff525233;transform:scale(.96)}
+
+  /* ── Danger zone ── */
+  /* ── Word grid ── */
+  #wordGridWrap{max-width:480px;margin:0 auto;padding:0 10px 12px}
+  .section-divider{
+    font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;
+    color:var(--muted);border-top:1px solid #ffffff12;padding-top:12px;margin-bottom:4px;
+  }
+  #wordGridTitle{font-size:.7rem;font-weight:600;color:var(--muted);margin-bottom:8px;padding:0 2px}
+  #wordGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+  .word-btn{
+    padding:8px 4px;border-radius:10px;border:2px solid transparent;
+    background:var(--card);color:var(--text);font-size:.68rem;font-weight:700;
+    cursor:pointer;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:1px;user-select:none;touch-action:manipulation;
+    transition:all .12s;text-align:center;min-height:44px;
+  }
+  .word-btn:active{transform:scale(.92)}
+  .word-btn.selected{background:var(--warn);border-color:#ff9100;color:#000}
+  .word-btn .cnt{font-size:.48rem;font-weight:500;color:var(--muted)}
+  .word-btn.selected .cnt{color:#330}
+  .word-btn.tier1{border-color:#00e67644}
+  .word-btn.tier2{border-color:#00e676aa}
+  .word-btn.tier3{border-color:var(--green);background:#00e6760d}
+
+  #dangerZone{max-width:480px;margin:0 auto;padding:0 12px 12px}
+  #btnClearAll{
+    width:100%;padding:11px;border-radius:var(--radius);border:1px solid #ff525244;
+    background:transparent;color:var(--red);font-size:.82rem;font-weight:600;
+    cursor:pointer;transition:all .15s;
+  }
+  #btnClearAll:active{background:#ff52521a}
+
+  #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(60px);background:#1e2235ee;border:1px solid var(--accent);color:var(--text);padding:10px 20px;border-radius:24px;font-size:.82rem;font-weight:600;white-space:nowrap;transition:transform .25s cubic-bezier(.4,0,.2,1),opacity .25s;opacity:0;z-index:999;pointer-events:none}
+  #toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>ASL <span>Data Collector</span></h1>
+  <span id="totalBadge">0 samples</span>
+</header>
+
+<div id="camWrap">
+  <video id="video" autoplay playsinline muted></video>
+  <canvas id="canvas"></canvas>
+  <div id="countdownOverlay">
+    <div id="countdownNum">3</div>
+    <div id="countdownMsg">GET YOUR HANDS READY</div>
+  </div>
+  <div id="flash"></div>
+  <div id="activePill"><span id="activeChar">?</span><small>ACTIVE</small></div>
+  <div id="handCount">0 hands</div>
+  <div id="statusBar">
+    <div id="handDot"></div>
+    <span id="statusText">Loading camera…</span>
+  </div>
+</div>
+
+<div id="recRow">
+  <button id="btnRecord" disabled>✋ Select a letter first</button>
+  <button id="btnAuto"   disabled>⏱ Auto</button>
+  <button id="btnHold">⏺ Hold</button>
+</div>
+
+<div id="ctrlRow">
+  <button class="sm-btn" id="btnFlip">🔄 Flip Cam</button>
+  <div id="holdCounter">Hold: off</div>
+  <button class="sm-btn" id="btnClear">✖ Deselect</button>
+</div>
+
+<div id="debugBox"><span id="debugText"></span></div>
+
+<div id="infoBanner">
+  <strong style="color:var(--accent2)">Capture modes:</strong><br>
+  🟢 <strong>Record</strong> — single tap, one frame<br>
+  🟠 <strong>Auto (3s)</strong> — countdown then records 5s hands-free. <em>Use for 2-hand signs!</em><br>
+  🟣 <strong>Hold</strong> — records while button held (one-hand signs)
+</div>
+
+<div id="progressWrap">
+  <div id="progressLabel">Overall — 0 / 5200 target</div>
+  <div id="progressBar"><div id="progressFill" style="width:0%"></div></div>
+</div>
+
+<div id="gridWrap">
+  <div id="gridTitle">🔤 Letters — Tap to select, tap again to deselect</div>
+  <div id="letterGrid"></div>
+</div>
+
+<!-- Word Gestures Grid -->
+<div id="wordGridWrap">
+  <div class="section-divider">ASL Word Gestures</div>
+  <div id="wordGridTitle">🤟 Common words — each is a distinct hand sign (collect 200+ each)</div>
+  <div id="wordGrid"></div>
+</div>
+
+<!-- Per-letter delete — shown only when a letter is selected -->
+<div id="deleteRow">
+  <button id="btnDeleteLetter">🗑 Delete all "?" samples from dataset</button>
+</div>
+
+<div id="dangerZone">
+  <button id="btnClearAll">⚠ Clear entire dataset &amp; start over</button>
+</div>
+
+<div id="trainSection">
+  <div id="trainNote">
+    <strong>When done collecting:</strong><br>
+    Run on your PC:<br>
+    <code>python ml/train_model.py</code><br><br>
+    Then restart the backend — the real model activates automatically.
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+<script>
+const LETTERS     = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const WORD_CLASSES = [
+  'HELLO','THANK_YOU','PLEASE','SORRY','YES','NO',
+  'HELP','GOOD','BAD','LOVE','NAME','WATER',
+  'FOOD','FRIEND','HOME','WHAT','WHERE','WHO',
+  'WHY','HOW','WANT','DONE','MORE','UNDERSTAND'
+];
+const ALL_LABELS = [...LETTERS, ...WORD_CLASSES];
+const TARGET  = 200;
+
+// ── DOM ────────────────────────────────────────────────────────
+const video      = document.getElementById('video');
+const canvas     = document.getElementById('canvas');
+const ctx        = canvas.getContext('2d');
+const handDot    = document.getElementById('handDot');
+const handCount  = document.getElementById('handCount');
+const statusText = document.getElementById('statusText');
+const totalBadge = document.getElementById('totalBadge');
+const progressFill  = document.getElementById('progressFill');
+const progressLabel = document.getElementById('progressLabel');
+const activePill = document.getElementById('activePill');
+const activeChar = document.getElementById('activeChar');
+const flash      = document.getElementById('flash');
+const holdCounter= document.getElementById('holdCounter');
+const btnRecord  = document.getElementById('btnRecord');
+const btnAuto    = document.getElementById('btnAuto');
+const btnHold    = document.getElementById('btnHold');
+const btnFlip    = document.getElementById('btnFlip');
+const btnClear   = document.getElementById('btnClear');
+const debugBox   = document.getElementById('debugBox');
+const debugText  = document.getElementById('debugText');
+const grid       = document.getElementById('letterGrid');
+const deleteRow       = document.getElementById('deleteRow');
+const btnDeleteLetter = document.getElementById('btnDeleteLetter');
+const btnClearAll     = document.getElementById('btnClearAll');
+const camWrap         = document.getElementById('camWrap');
+const countdownOverlay= document.getElementById('countdownOverlay');
+const countdownNum    = document.getElementById('countdownNum');
+const countdownMsg    = document.getElementById('countdownMsg');
+
+// ── State ──────────────────────────────────────────────────────
+let selectedLetter  = null;
+let counts          = Object.fromEntries(ALL_LABELS.map(l => [l, 0]));
+let numHandsVisible = 0;
+let currentLandmarks = null;   // 126 floats or null
+let holdMode        = false;
+let holdInterval    = null;
+let holdSaved       = 0;
+let autoMode        = false;   // countdown + timed record mode
+let facingMode      = 'user';
+let rafId           = null;
+let camStream       = null;
+let toastTimer      = null;
+let mpReady         = false;
+
+// ── Build letter grid ──────────────────────────────────────────
+LETTERS.forEach(letter => {
+  const btn = document.createElement('button');
+  btn.className  = 'ltr-btn';
+  btn.id         = `ltr-${letter}`;
+  btn.innerHTML  = `${letter}<span class="cnt" id="cnt-${letter}">0</span>`;
+  btn.addEventListener('pointerup', () => selectLetter(letter));
+  grid.appendChild(btn);
+});
+
+// ── Build word gesture grid ────────────────────────────────────
+const wordGrid = document.getElementById('wordGrid');
+WORD_CLASSES.forEach(word => {
+  const btn = document.createElement('button');
+  btn.className  = 'word-btn';
+  btn.id         = `ltr-${word}`;
+  // Show display name (replace underscore with space)
+  const display = word.replace(/_/g, ' ');
+  btn.innerHTML  = `${display}<span class="cnt" id="cnt-${word}">0</span>`;
+  btn.addEventListener('pointerup', () => selectLetter(word));
+  wordGrid.appendChild(btn);
+});
+
+// ── Select / deselect letter or word ──────────────────────────
+function selectLetter(label) {
+  selectedLetter = label;
+  const display = label.replace(/_/g, ' ');
+  activeChar.textContent = display.length <= 2 ? display : display.split(' ')[0];
+  activePill.classList.add('show');
+  document.querySelectorAll('.ltr-btn,.word-btn').forEach(b => b.classList.remove('selected'));
+  const el = document.getElementById(`ltr-${label}`);
+  if (el) el.classList.add('selected');
+  btnRecord.disabled = false;
+  btnAuto.disabled   = false;
+  btnRecord.textContent = `\u270b Record "${display}"`;
+  // Show delete bar for this label
+  btnDeleteLetter.textContent = `\ud83d\uddd1 Delete all "${display}" samples (${counts[label]||0} saved)`;
+  deleteRow.classList.add('show');
+  showToast(`Selected ${display} — use Auto for 2-hand signs!`);
+}
+
+btnClear.addEventListener('click', () => {
+  selectedLetter = null;
+  activePill.classList.remove('show');
+  document.querySelectorAll('.ltr-btn,.word-btn').forEach(b => b.classList.remove('selected'));
+  btnRecord.disabled = true;
+  btnAuto.disabled   = true;
+  btnRecord.textContent = '\u270b Select a letter or word first';
+  deleteRow.classList.remove('show');
+  if (holdMode) toggleHold();
+  if (autoMode) cancelAuto();
+});
+
+// ── AUTO RECORD (hands-free countdown → records until AUTO_TARGET samples) ──
+const COUNTDOWN_SEC = 3;     // seconds of countdown before recording
+const AUTO_TARGET   = 200;   // samples to collect per auto session
+
+btnAuto.addEventListener('click', () => {
+  if (!selectedLetter) { showToast('Select a letter first!', true); return; }
+  if (autoMode) { cancelAuto(); return; }
+  startAuto();
+});
+
+let autoRecordInterval = null;
+let autoSaved = 0;
+
+function startAuto() {
+  autoMode  = true;
+  autoSaved = 0;
+  btnAuto.textContent = '\u23f9 Cancel';
+  btnAuto.style.background = 'var(--red)';
+  btnRecord.disabled = true;
+  btnHold.disabled   = true;
+  if (holdMode) toggleHold();
+
+  let count = COUNTDOWN_SEC;
+  countdownNum.textContent  = count;
+  countdownMsg.textContent  = 'GET YOUR HANDS READY';
+  countdownOverlay.classList.add('show');
+
+  const cdInterval = setInterval(() => {
+    if (!autoMode) { clearInterval(cdInterval); return; }
+    countdownNum.classList.add('pulse');
+    setTimeout(() => countdownNum.classList.remove('pulse'), 150);
+    count--;
+    if (count > 0) {
+      countdownNum.textContent = count;
+    } else {
+      clearInterval(cdInterval);
+      countdownOverlay.classList.remove('show');
+      beginCountRecord();
+    }
+  }, 1000);
+}
+
+function beginCountRecord() {
+  if (!autoMode) return;
+  camWrap.classList.add('recording');
+  updateAutoStatus();
+
+  autoRecordInterval = setInterval(async () => {
+    if (!autoMode) { clearInterval(autoRecordInterval); return; }
+    if (currentLandmarks && selectedLetter) {
+      await recordFrame();
+      autoSaved++;
+      updateAutoStatus();
+      if (autoSaved >= AUTO_TARGET) {
+        // Target reached — stop automatically
+        clearInterval(autoRecordInterval);
+        camWrap.classList.remove('recording');
+        const letter = selectedLetter;
+        cancelAuto();
+        showToast(`Done! Collected ${autoSaved} samples for "${letter}" ✓`);
+      }
+    }
+  }, 150);   // ~6 fps
+}
+
+function updateAutoStatus() {
+  statusText.textContent =
+    `Recording "${selectedLetter}" — ${autoSaved} / ${AUTO_TARGET} samples`;
+}
+
+function cancelAuto() {
+  autoMode = false;
+  if (autoRecordInterval) { clearInterval(autoRecordInterval); autoRecordInterval = null; }
+  countdownOverlay.classList.remove('show');
+  camWrap.classList.remove('recording');
+  btnAuto.textContent = '\u23f1 Auto';
+  btnAuto.style.background = 'var(--warn)';
+  btnRecord.disabled = !selectedLetter;
+  btnHold.disabled   = false;
+}
+
+// ── Delete selected letter's data ──────────────────────────────
+btnDeleteLetter.addEventListener('click', async () => {
+  if (!selectedLetter) return;
+  const n = counts[selectedLetter] || 0;
+  if (n === 0) { showToast(`No "${selectedLetter}" data to delete`); return; }
+  if (!confirm(`Delete all ${n} samples for "${selectedLetter}"? This cannot be undone.`)) return;
+  try {
+    const r = await fetch(`/api/collect/${selectedLetter}`, { method: 'DELETE' });
+    const d = await r.json();
+    if (d.ok) {
+      counts[selectedLetter] = 0;
+      updateCountUI(selectedLetter);
+      updateProgress();
+      btnDeleteLetter.textContent = `🗑 Delete all "${selectedLetter}" samples (0 saved)`;
+      showToast(`Deleted ${d.deleted} samples for "${selectedLetter}"`);
+    } else {
+      showToast('Delete failed: ' + (d.error||'unknown'), true);
+    }
+  } catch(e) {
+    showToast('Network error', true);
+  }
+});
+
+// ── Clear entire dataset ───────────────────────────────────────
+btnClearAll.addEventListener('click', async () => {
+  const total = LETTERS.reduce((s,l) => s+(counts[l]||0), 0);
+  if (total === 0) { showToast('Dataset is already empty'); return; }
+  if (!confirm(`Delete ALL ${total} samples from the dataset? This cannot be undone!`)) return;
+  try {
+    const r = await fetch('/api/dataset', { method: 'DELETE' });
+    const d = await r.json();
+    if (d.ok) {
+      LETTERS.forEach(l => { counts[l] = 0; updateCountUI(l); });
+      updateProgress();
+      showToast('Entire dataset cleared');
+    } else {
+      showToast('Clear failed', true);
+    }
+  } catch(e) {
+    showToast('Network error', true);
+  }
+});
+
+// ── Record one frame ───────────────────────────────────────────
+btnRecord.addEventListener('click', recordFrame);
+
+async function recordFrame() {
+  if (!selectedLetter) { showToast('Select a letter first!', true); return; }
+  if (!currentLandmarks) {
+    showToast('No hand detected — show your hand!', true); return;
+  }
+  flashEffect();
+  try {
+    const resp = await fetch('/api/collect', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ label: selectedLetter, landmarks: currentLandmarks })
+    });
+    const data = await resp.json();
+    if (data.ok) {
+      counts[selectedLetter] = (counts[selectedLetter] || 0) + 1;
+      updateCountUI(selectedLetter);
+      updateProgress();
+    } else {
+      showToast('Error: ' + (data.error || 'unknown'), true);
+    }
+  } catch(e) {
+    showToast('Network error – is backend running?', true);
+  }
+}
+
+// ── Hold mode ──────────────────────────────────────────────────
+btnHold.addEventListener('click', toggleHold);
+
+function toggleHold() {
+  holdMode = !holdMode;
+  btnHold.classList.toggle('active', holdMode);
+  btnHold.textContent = holdMode ? '⏹ Stop' : '⏺ Hold';
+  if (holdMode) {
+    holdSaved = 0;
+    holdInterval = setInterval(() => {
+      if (currentLandmarks && selectedLetter) recordFrame();
+    }, 150);
+    const fpsTimer = setInterval(() => {
+      holdCounter.textContent = `Hold: ${holdSaved}/s`;
+      holdSaved = 0;
+      if (!holdMode) clearInterval(fpsTimer);
+    }, 1000);
+  } else {
+    clearInterval(holdInterval);
+    holdInterval = null;
+    holdCounter.textContent = 'Hold: off';
+  }
+}
+
+// ── Camera flip ────────────────────────────────────────────────
+btnFlip.addEventListener('click', () => {
+  facingMode = facingMode === 'user' ? 'environment' : 'user';
+  startCamera();
+});
+
+// ── MediaPipe Hands (2 hands) ──────────────────────────────────
+const hands = new Hands({
+  locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`
+});
+hands.setOptions({
+  maxNumHands: 2,              // ← detect BOTH hands
+  modelComplexity: 1,
+  minDetectionConfidence: 0.55,
+  minTrackingConfidence: 0.5,
+});
+
+// Skeleton colours: left = purple, right = cyan
+const HAND_COLORS = ['#7c5cfc', '#00e5ff'];
+
+hands.onResults(results => {
+  canvas.width  = video.videoWidth  || canvas.width;
+  canvas.height = video.videoHeight || canvas.height;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Build 126-float array: Left[0..62] + Right[63..125]
+  const leftSlot  = new Array(63).fill(0);
+  const rightSlot = new Array(63).fill(0);
+  numHandsVisible = 0;
+
+  if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+    numHandsVisible = results.multiHandLandmarks.length;
+
+    results.multiHandLandmarks.forEach((lms, i) => {
+      const color = HAND_COLORS[i % 2];
+      // Draw this hand's skeleton
+      drawConnectors(ctx, lms, HAND_CONNECTIONS,
+        { color: color + '99', lineWidth: 2 });
+      drawLandmarks(ctx, lms,
+        { color, lineWidth: 1, radius: 3 });
+
+      // Assign to Left or Right slot based on MediaPipe handedness label
+      const label = results.multiHandedness[i]?.label ?? 'Left';
+      const flat  = lms.flatMap(p => [p.x, p.y, p.z]);
+      if (label === 'Left') {
+        for (let k = 0; k < 63; k++) leftSlot[k]  = flat[k];
+      } else {
+        for (let k = 0; k < 63; k++) rightSlot[k] = flat[k];
+      }
+    });
+
+    currentLandmarks = [...leftSlot, ...rightSlot];  // always 126
+
+    // Update status
+    const hText = numHandsVisible === 2 ? '2 hands' : '1 hand';
+    handCount.textContent = hText;
+    handCount.className   = numHandsVisible === 2 ? 'two' : 'one';
+    handDot.className     = numHandsVisible === 2 ? 'two' : 'one';
+    statusText.textContent = selectedLetter
+      ? `${hText} detected — recording "${selectedLetter}"`
+      : `${hText} detected — select a letter below`;
+  } else {
+    currentLandmarks = null;
+    numHandsVisible  = 0;
+    handCount.textContent = '0 hands';
+    handCount.className   = '';
+    handDot.className     = '';
+    statusText.textContent = selectedLetter
+      ? `No hand — show your "${selectedLetter}" sign`
+      : 'No hand detected — show your hand';
+  }
+});
+
+hands.initialize().then(() => {
+  mpReady = true;
+  setDebug('');
+  statusText.textContent = 'MediaPipe ready — waiting for camera';
+}).catch(e => {
+  setDebug('MediaPipe failed: ' + e.message + ' — check your internet connection');
+});
+
+// ── rAF frame pump (no Camera class — avoids stream conflict) ──
+let lastSend = 0;
+async function pumpFrame(ts) {
+  rafId = requestAnimationFrame(pumpFrame);
+  if (!mpReady || !video.videoWidth) return;
+  if (ts - lastSend < 80) return;   // ~12 fps cap
+  lastSend = ts;
+  try { await hands.send({ image: video }); } catch(_) {}
+}
+
+// ── Start camera ───────────────────────────────────────────────
+function startCamera() {
+  if (rafId) cancelAnimationFrame(rafId);
+  if (camStream) camStream.getTracks().forEach(t => t.stop());
+  currentLandmarks = null;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  navigator.mediaDevices.getUserMedia({
+    video: { facingMode, width: {ideal:640}, height: {ideal:480} },
+    audio: false
+  }).then(stream => {
+    camStream = stream;
+    video.srcObject = stream;
+    video.onloadedmetadata = () => {
+      video.play();
+      canvas.width  = video.videoWidth;
+      canvas.height = video.videoHeight;
+      statusText.textContent = 'Camera active — select a letter below';
+      setDebug('');
+      requestAnimationFrame(pumpFrame);
+    };
+  }).catch(err => {
+    setDebug('Camera error: ' + err.message);
+    statusText.textContent = 'Camera blocked — tap Allow in your browser';
+  });
+}
+
+// ── UI helpers ─────────────────────────────────────────────────
+function updateCountUI(label) {
+  const cnt = counts[label] || 0;
+  const el  = document.getElementById(`cnt-${label}`);
+  if (el) el.textContent = cnt;
+  const btn = document.getElementById(`ltr-${label}`);
+  if (btn) {
+    btn.classList.remove('tier1','tier2','tier3');
+    if      (cnt >= TARGET) btn.classList.add('tier3');
+    else if (cnt >= 50)     btn.classList.add('tier2');
+    else if (cnt >= 10)     btn.classList.add('tier1');
+  }
+}
+
+function updateProgress() {
+  const total  = ALL_LABELS.reduce((s,l) => s+(counts[l]||0), 0);
+  const target = ALL_LABELS.length * TARGET;
+  progressFill.style.width  = Math.min(100,(total/target)*100).toFixed(1)+'%';
+  progressLabel.textContent = `Overall — ${total.toLocaleString()} / ${target.toLocaleString()} target`;
+  totalBadge.textContent    = `${total.toLocaleString()} samples`;
+}
+
+function flashEffect() {
+  flash.classList.add('on');
+  setTimeout(() => flash.classList.remove('on'), 80);
+}
+
+function showToast(msg, warn=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.borderColor = warn ? 'var(--warn)' : 'var(--accent)';
+  t.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function setDebug(msg) {
+  debugText.textContent = msg;
+  debugBox.classList.toggle('show', !!msg);
+}
+
+// ── Fetch existing dataset counts ──────────────────────────────
+async function fetchStats() {
+  try {
+    const r = await fetch('/api/dataset_stats');
+    const d = await r.json();
+    if (d.ok) {
+      // Merge all returned counts (letters + words)
+      Object.entries(d.counts).forEach(([label, n]) => {
+        counts[label] = n;
+      });
+      ALL_LABELS.forEach(updateCountUI);
+      updateProgress();
+    }
+  } catch(_) {}
+}
+
+fetchStats();
+startCamera();
+</script>
+</body>
+</html>

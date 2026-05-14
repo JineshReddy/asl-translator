@@ -1,0 +1,27 @@
+# Dataset images - too large for GitHub
+*.jpg
+*.jpeg
+*.png
+
+# Dataset CSV (if large)
+ml/dataset.csv
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# ML model files
+*.h5
+*.pt
+*.pth
+*.pkl
+*.onnx
+
+# Virtual env
+venv/
+env/
+
+# OS
+.DS_Store
+Thumbs.db
