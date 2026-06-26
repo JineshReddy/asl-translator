@@ -1,8 +1,8 @@
 @echo off
-cd /d e:\downloads\isl_translator_project
+cd /d e:\downloads\asl_translator_project
 
 echo ============================================================
-echo   ISL/ASL Model Pipeline — v4.0
+echo   ASL Model Pipeline — v4.0
 echo ============================================================
 echo.
 echo   Choose pipeline mode:

@@ -1,10 +1,10 @@
 @echo off
 setlocal enabledelayedexpansion
-title ISL Translator - Phone Launcher
+title ASL Translator - Phone Launcher
 
 echo.
 echo ================================================================
-echo   ISL Translator -- Phone Launcher
+echo   ASL Translator -- Phone Launcher
 echo ================================================================
 echo.
 
@@ -97,7 +97,7 @@ echo   iPHONE:
 echo     1. Open Safari, go to https://^<IP^>:8443/cert
 echo     2. Tap Allow ^ Install Profile
 echo     3. Settings ^ General ^ VPN & Device Management
-echo        ^ trust "ISL Translator" cert
+echo        ^ trust "ASL Translator" cert
 echo     4. Open https://^<IP^>:8443
 echo ================================================================
 echo.

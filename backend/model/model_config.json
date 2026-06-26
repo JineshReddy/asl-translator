@@ -1,0 +1,6 @@
+{
+  "model_type": "dense",
+  "seq_len": 1,
+  "num_classes": 101,
+  "input_features": 126
+}

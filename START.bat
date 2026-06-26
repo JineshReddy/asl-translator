@@ -1,10 +1,10 @@
 @echo off
-title ISL Translator - Universal Launcher
+title ASL Translator - Universal Launcher
 color 0A
 
 echo.
 echo ================================================================
-echo   ISL Translator -- Universal Launcher
+echo   ASL Translator -- Universal Launcher
 echo   Works on PC, Android, iPhone - ONE link for all!
 echo ================================================================
 echo.
@@ -35,7 +35,7 @@ echo [2/3] pyngrok installed ......... OK
 :: ── Run the setup + server via Python (handles token + tunnel) ──
 echo [3/3] Starting server with tunnel...
 echo.
-cd /d "e:\downloads\isl_translator_project\backend"
+cd /d "e:\downloads\asl_translator_project\backend"
 python app.py --tunnel
 
 echo.

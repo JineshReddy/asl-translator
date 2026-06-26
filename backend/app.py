@@ -1,5 +1,5 @@
 """
-ASL/ISL Translator - FastAPI Backend  v4.0
+ASL Translator - FastAPI Backend  v4.0
 ===========================================
 - Serves the frontend (no separate HTTP server needed)
 - REST + WebSocket for real-time landmark → prediction
@@ -41,7 +41,7 @@ except ImportError:
 # ─────────────────────────────────────────────
 # App
 # ─────────────────────────────────────────────
-app = FastAPI(title="ASL/ISL Translator API", version="4.0.0")
+app = FastAPI(title="ASL Translator API", version="4.0.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -117,7 +117,7 @@ scaler  = None
 HAS_MODEL = False
 
 def load_artifacts():
-    global model, scaler, HAS_MODEL
+    global model, scaler, HAS_MODEL, MODEL_TYPE, SEQ_LEN
 
     # Choose model file based on type
     model_path = MODEL_PATH_LSTM if MODEL_TYPE == "lstm" else MODEL_PATH_DENSE
@@ -141,7 +141,6 @@ def load_artifacts():
                 model     = tf.keras.models.load_model(str(fallback))
                 HAS_MODEL = True
                 # Update model type based on what we actually loaded
-                global MODEL_TYPE, SEQ_LEN
                 if "lstm" in fallback.name:
                     MODEL_TYPE = "lstm"
                     SEQ_LEN = model.input_shape[1] if len(model.input_shape) == 3 else 20
@@ -529,7 +528,7 @@ async def download_cert():
         return FileResponse(
             str(CERT_PATH),
             media_type="application/x-x509-ca-cert",
-            filename="isl_translator.crt",
+            filename="asl_translator.crt",
         )
     return JSONResponse({"error": "Certificate not found. Run python generate_cert.py first."}, status_code=404)
 
@@ -559,7 +558,7 @@ if __name__ == "__main__":
 
         print()
         print("=" * 66)
-        print("  ASL/ISL Translator -- Backend  v4.0  (TUNNEL MODE)")
+        print("  ASL Translator -- Backend  v4.0  (TUNNEL MODE)")
         print("=" * 66)
         print(f"  Model : {'LSTM' if MODEL_TYPE == 'lstm' else 'Dense'} "
               f"({'Trained' if HAS_MODEL else 'DEMO mode'})")
@@ -645,7 +644,7 @@ if __name__ == "__main__":
 
         print()
         print("=" * 66)
-        print("  ASL/ISL Translator -- Backend  v4.0")
+        print("  ASL Translator -- Backend  v4.0")
         print("=" * 66)
         print(f"  PC (browser)  : {SCHEME}://localhost:{PORT}")
         print(f"  Mobile (LAN)  : {SCHEME}://{local_ip}:{PORT}")
@@ -660,13 +659,13 @@ if __name__ == "__main__":
             print(f"    Step 1 -> Open in Safari: https://{local_ip}:{PORT}/cert")
             print( "    Step 2 -> Tap Allow -> Install Profile -> Install")
             print( "    Step 3 -> Settings -> General -> About ->")
-            print( "              Certificate Trust Settings -> Enable ISL Translator")
+            print( "              Certificate Trust Settings -> Enable ASL Translator")
             print(f"    Step 4 -> Open: https://{local_ip}:{PORT}")
         else:
             print("  No SSL certs found. Run: python generate_cert.py")
             print("  (iOS requires HTTPS for camera access)")
         print()
-        print("  💡 TIP: Use  python app.py --tunnel  for a universal link")
+        print("  TIP: Use  python app.py --tunnel  for a universal link")
         print("          that works on ALL devices without SSL/firewall issues!")
         print("=" * 66)
         print()

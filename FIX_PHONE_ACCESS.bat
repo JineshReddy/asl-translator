@@ -8,16 +8,16 @@ if %errorLevel% neq 0 (
 )
 
 echo ============================================================
-echo   ISL Translator - Phone Access Fix
+echo   ASL Translator - Phone Access Fix
 echo ============================================================
 echo.
 
 :: Open both ports in firewall
 echo [1/3] Opening firewall ports...
-netsh advfirewall firewall delete rule name="ISL Translator 8443" >nul 2>&1
-netsh advfirewall firewall delete rule name="ISL Translator 8080" >nul 2>&1
-netsh advfirewall firewall add rule name="ISL Translator 8443" protocol=TCP dir=in localport=8443 action=allow >nul
-netsh advfirewall firewall add rule name="ISL Translator 8080" protocol=TCP dir=in localport=8080 action=allow >nul
+netsh advfirewall firewall delete rule name="ASL Translator 8443" >nul 2>&1
+netsh advfirewall firewall delete rule name="ASL Translator 8080" >nul 2>&1
+netsh advfirewall firewall add rule name="ASL Translator 8443" protocol=TCP dir=in localport=8443 action=allow >nul
+netsh advfirewall firewall add rule name="ASL Translator 8080" protocol=TCP dir=in localport=8080 action=allow >nul
 echo    Done - Ports 8443 and 8080 are now open!
 echo.
 

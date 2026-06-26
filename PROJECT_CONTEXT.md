@@ -1,11 +1,11 @@
-# PROJECT CONTEXT — ISL Translator
+# PROJECT CONTEXT — ASL Translator
 ## (Paste this entire file into ChatGPT / Claude / Gemini to get full context)
 
 ---
 
 ## 1. PROJECT OVERVIEW
 
-**Title:** ISL Translator: Real-Time Indian Sign Language Recognition Using CNN and Transfer Learning
+**Title:** ASL Translator: Real-Time American Sign Language Recognition Using CNN and Transfer Learning
 
 **Type:** B.Tech Mini Project Report — Dhanalakshmi Srinivasan University, Trichy - 621112
 
@@ -103,7 +103,7 @@ This makes predictions **position-invariant and scale-invariant** — the single
 ## 7. PROJECT FILE STRUCTURE
 
 ```
-isl_translator_project/
+asl_translator_project/
 ├── backend/
 │   ├── app.py               ← FastAPI server (WebSocket + REST API)
 │   └── model/

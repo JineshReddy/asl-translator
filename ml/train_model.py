@@ -1,5 +1,5 @@
 """
-ISL/ASL Model Trainer  -- ml/train_model.py  v4.0
+ASL Model Trainer  -- ml/train_model.py  v4.0
 =================================================
 Trains either:
   * LSTM    -- on landmark SEQUENCES from sequences.npz  (default)
@@ -43,7 +43,7 @@ from normalize import normalize_landmarks, normalize_sequence
 
 
 def parse_args():
-    p = argparse.ArgumentParser(description="Train ISL/ASL model")
+    p = argparse.ArgumentParser(description="Train ASL model")
     p.add_argument("--mode", choices=["lstm", "dense", "auto"], default="auto",
                    help="Model type: lstm, dense, or auto (default: auto)")
     p.add_argument("--epochs", type=int, default=300, help="Max training epochs")

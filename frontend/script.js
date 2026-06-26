@@ -1,5 +1,5 @@
 /**
- * ISL Translator — script.js  v3.0
+ * ASL Translator — script.js  v3.0
  * ====================================
  * Uses the same camera + MediaPipe Hands approach as collect.html.
  * Predictions via simple HTTP POST /api/predict (no WebSocket needed).
@@ -74,10 +74,10 @@ const handPrompt    = $("handPrompt");
 //  CONFIG
 // ═══════════════════════════════════════════════════════════
 const CONFIG = {
-  LOCK_DURATION_MS:  800,    // ms to hold a letter sign before it locks in
-  WORD_LOCK_MS:      1500,   // ms to hold a word-gesture sign before it locks in
-  MIN_CONFIDENCE:    0.40,   // show prediction above this confidence
-  LOCK_CONFIDENCE:   0.55,   // minimum to start lock timer
+  LOCK_DURATION_MS:  400,    // ms to hold a letter sign before it locks in
+  MIN_CONFIDENCE:    0.30,   // show prediction above this confidence
+  LOCK_CONFIDENCE:   0.40,   // minimum to start lock timer
+  FLICKER_TOLERANCE: 2,      // how many consecutive different predictions before resetting lock
 };
 
 // Set of word-gesture class names — loaded dynamically from /api/classes
@@ -116,14 +116,12 @@ const state = {
   lastLetter:    "",
   lockStart:     null,
   lockProgress:  0,
+  flickerCount:  0,        // counts consecutive predictions different from locked letter
   fpsTimestamps: [],
   rafId:         null,
   lastSendTs:    0,
   predicting:    false,   // debounce concurrent POST requests
-  modelType:     "dense", // "dense" or "lstm" — loaded from server
-  isBuffering:   false,   // LSTM: true while accumulating frames
-  bufferCount:   0,       // LSTM: frames buffered so far
-  bufferTotal:   20,      // LSTM: total frames needed
+  modelType:     "dense",
 };
 
 // Fetch model type on load
@@ -209,7 +207,7 @@ async function initMediaPipe() {
 
     overlayIcon.textContent  = "📷";
     overlayTitle.textContent = "Camera Required";
-    overlayMsg.textContent   = "Grant camera access and click Start to begin real-time ISL detection.";
+    overlayMsg.textContent   = "Grant camera access and click Start to begin real-time ASL detection.";
     startBtn.disabled = false;
     startBtnText.textContent = "Start Camera";
     setStatus("disconnected", "Ready — tap Start Camera");
@@ -402,32 +400,17 @@ async function sendPrediction(landmarks126) {
 //  PREDICTION HANDLER — lock-in, word building, UI updates
 // ═══════════════════════════════════════════════════════════
 function handlePrediction(data) {
-  const label      = data.prediction || "";
+  const rawLabel   = data.prediction || "";
   const confidence = data.confidence || 0;
   const mode       = data.mode || "demo";
-  const buffering  = !!data.buffering;
 
   updateModeDisplay(mode);
 
-  // LSTM buffering state — show progress while accumulating frames
-  if (buffering && state.modelType === "lstm") {
-    const pct = Math.round((state.bufferCount / state.bufferTotal) * 100);
-    letterDisplay.textContent = "⏳";
-    letterDisplay.style.fontSize = "";
-    letterDisplay.style.color    = "var(--warning, #f59e0b)";
-    confFill.style.width      = pct + "%";
-    lockFill.style.width      = "0%";
-    confPct.textContent       = pct + "%";
-    confHint.textContent      = `Buffering: ${state.bufferCount}/${state.bufferTotal} frames`;
-    lockBadge.classList.add("hidden");
-    return;
-  }
-
-  const isWord     = WORD_GESTURE_CLASSES.has(label);
-  const lockMs     = isWord ? CONFIG.WORD_LOCK_MS : CONFIG.LOCK_DURATION_MS;
+  // ── Letters only: ignore word-gesture predictions ──
+  const label = (rawLabel.length === 1 && /^[A-Z]$/.test(rawLabel)) ? rawLabel : "";
 
   if (!label || confidence < CONFIG.MIN_CONFIDENCE) {
-    // No confident prediction
+    // No confident letter prediction
     letterDisplay.textContent = "—";
     letterDisplay.style.fontSize = "";
     letterDisplay.style.color    = "";
@@ -435,32 +418,48 @@ function handlePrediction(data) {
     lockFill.style.width      = "0%";
     confPct.textContent       = "0%";
     confHint.textContent      = "Hold a sign in front of the camera";
-    state.lockStart           = null;
-    state.lastLetter          = "";
-    state.lockProgress        = 0;
-    lockBadge.classList.add("hidden");
+    // Don't reset lock immediately — give flicker tolerance
+    state.flickerCount++;
+    if (state.flickerCount >= CONFIG.FLICKER_TOLERANCE + 1) {
+      state.lockStart    = null;
+      state.lastLetter   = "";
+      state.lockProgress = 0;
+      state.flickerCount = 0;
+      lockBadge.classList.add("hidden");
+    }
     return;
   }
 
-  // Display label — word gestures get smaller font + different colour
-  const displayLabel = label.replace(/_/g, ' ');
-  letterDisplay.textContent   = displayLabel;
-  letterDisplay.style.fontSize = isWord ? "clamp(1.5rem, 6vw, 2.8rem)" : "";
-  letterDisplay.style.color    = isWord ? "#ffa733" : "";
+  // Display the letter
+  letterDisplay.textContent   = label;
+  letterDisplay.style.fontSize = "";
+  letterDisplay.style.color    = "";
 
   const pct = Math.round(confidence * 100);
   confFill.style.width  = pct + "%";
   confPct.textContent   = pct + "%";
-  confHint.textContent  = `Detected: ${displayLabel} (${pct}% confidence)`;
+  confHint.textContent  = `Detected: ${label} (${pct}% confidence)`;
 
-  // Lock-in timer
-  if (label !== state.lastLetter || confidence < CONFIG.LOCK_CONFIDENCE) {
-    state.lastLetter  = label;
-    state.lockStart   = confidence >= CONFIG.LOCK_CONFIDENCE ? performance.now() : null;
-    state.lockProgress = 0;
-    lockFill.style.width = "0%";
-    lockBadge.classList.add("hidden");
+  // Lock-in timer with flicker tolerance
+  if (label !== state.lastLetter) {
+    state.flickerCount++;
+    if (state.flickerCount >= CONFIG.FLICKER_TOLERANCE) {
+      // Genuinely changed — reset lock to new letter
+      state.lastLetter   = label;
+      state.lockStart    = confidence >= CONFIG.LOCK_CONFIDENCE ? performance.now() : null;
+      state.lockProgress = 0;
+      state.flickerCount = 0;
+      lockFill.style.width = "0%";
+      lockBadge.classList.add("hidden");
+    }
     return;
+  }
+
+  // Same letter as before — reset flicker counter
+  state.flickerCount = 0;
+
+  if (confidence < CONFIG.LOCK_CONFIDENCE) {
+    return;  // confidence too low to lock, but don't reset timer
   }
 
   if (!state.lockStart) {
@@ -468,31 +467,23 @@ function handlePrediction(data) {
   }
 
   const elapsed  = performance.now() - state.lockStart;
-  const progress = Math.min(100, (elapsed / lockMs) * 100);
+  const progress = Math.min(100, (elapsed / CONFIG.LOCK_DURATION_MS) * 100);
   lockFill.style.width = progress + "%";
 
   if (progress >= 100 && state.lockProgress < 100) {
-    // Sign locked in!
+    // Letter locked in!
     lockBadge.classList.remove("hidden");
-
-    if (isWord) {
-      // Word gesture: add as a whole word with spaces around it
-      const trimmed = state.sentence.trimEnd();
-      state.sentence = (trimmed ? trimmed + " " : "") + displayLabel + " ";
-    } else {
-      // Letter: append to current word
-      state.sentence += label;
-    }
+    state.sentence += label;
 
     updateFormedDisplay();
     updateSuggestions();
     state.lockStart    = null;
     state.lockProgress = 100;
 
-    // Visual flash — green for letter, orange for word
-    letterDisplay.style.color = isWord ? "#ffa733" : "#10b981";
+    // Green flash
+    letterDisplay.style.color = "#10b981";
     setTimeout(() => {
-      letterDisplay.style.color = isWord ? "#ffa733" : "";
+      letterDisplay.style.color = "";
     }, 400);
   }
   state.lockProgress = progress;

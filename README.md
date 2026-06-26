@@ -16,7 +16,7 @@ Works on **laptop** and **mobile** (Android/iOS) on the same Wi-Fi.
 ## 📁 Project Structure
 
 ```
-isl_translator_project/
+asl_translator_project/
 ├── backend/
 │   ├── app.py                   ← FastAPI server v3.0
 │   └── model/
@@ -187,7 +187,7 @@ Works on **laptop** and **mobile** (Android/iOS) on the same Wi-Fi.
 ## 📁 Project Structure
 
 ```
-isl_translator_project/
+asl_translator_project/
 ├── backend/
 │   ├── app.py              ← FastAPI server (serves frontend + WS API)
 │   └── model/

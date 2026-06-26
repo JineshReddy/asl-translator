@@ -1,27 +1,67 @@
-# Dataset images - too large for GitHub
-*.jpg
-*.jpeg
-*.png
-
-# Dataset CSV (if large)
-ml/dataset.csv
-
-# Python cache
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
 *.pyo
+*.pyd
+*.pyc
+*.pdb
 
-# ML model files
-*.h5
-*.pt
-*.pth
-*.pkl
-*.onnx
-
-# Virtual env
+# Virtual environments
 venv/
 env/
+.env/
+.venv/
+ENV/
+
+# Environment variables / secrets
+.env
+*.env
+secrets.py
+config_local.py
+
+# Model weights (large files — host on Drive/HuggingFace instead)
+*.h5
+*.hdf5
+*.tflite
+*.pb
+*.onnx
+saved_model/
+
+# Dataset (112k images — too large for GitHub)
+dataset/
+data/
+images/
+*.zip
+*.tar.gz
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
 
 # OS
 .DS_Store
 Thumbs.db
+desktop.ini
+
+# IDEs
+.vscode/
+.idea/
+*.suo
+*.user
+
+# Logs & temp
+*.log
+logs/
+tmp/
+temp/
+uploads/
+
+# Flask instance folder
+instance/
+flask_session/
+
+# Distribution / packaging
+dist/
+build/
+*.egg-info/
+.eggs/

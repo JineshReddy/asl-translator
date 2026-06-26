@@ -1,9 +1,9 @@
-# Run this script AS ADMINISTRATOR to open ports 8080 and 8443 for the ISL Translator
+# Run this script AS ADMINISTRATOR to open ports 8080 and 8443 for the ASL Translator
 # Right-click this file -> "Run with PowerShell" as Administrator
 
 $rules = @(
-    @{ Name = "ISL Translator Port 8080 (HTTP)";  Port = 8080 },
-    @{ Name = "ISL Translator Port 8443 (HTTPS)"; Port = 8443 }
+    @{ Name = "ASL Translator Port 8080 (HTTP)";  Port = 8080 },
+    @{ Name = "ASL Translator Port 8443 (HTTPS)"; Port = 8443 }
 )
 
 foreach ($r in $rules) {

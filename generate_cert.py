@@ -41,7 +41,7 @@ subject = issuer = x509.Name([
     x509.NameAttribute(NameOID.COUNTRY_NAME,             "IN"),
     x509.NameAttribute(NameOID.STATE_OR_PROVINCE_NAME,   "Local"),
     x509.NameAttribute(NameOID.LOCALITY_NAME,            "Network"),
-    x509.NameAttribute(NameOID.ORGANIZATION_NAME,        "ISL Translator"),
+    x509.NameAttribute(NameOID.ORGANIZATION_NAME,        "ASL Translator"),
     x509.NameAttribute(NameOID.COMMON_NAME,              local_ip),
 ])
 
@@ -99,7 +99,7 @@ print("  Then on your iPhone:")
 print(f"  1. Open Safari → https://{local_ip}:8443/cert")
 print(f"  2. Tap 'Allow' → Install Profile → Install")
 print(f"  3. Go to Settings → General → About →")
-print(f"     Certificate Trust Settings → toggle ISL Translator ON")
+print(f"     Certificate Trust Settings → toggle ASL Translator ON")
 print(f"  4. Open https://{local_ip}:8443 in Safari")
 print("=" * 60)
 print()

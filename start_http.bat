@@ -1,6 +1,6 @@
 @echo off
 echo ============================================================
-echo   ISL Translator - HTTP Mode (port 8080)
+echo   ASL Translator - HTTP Mode (port 8080)
 echo   Use this if HTTPS/cert is causing issues
 echo ============================================================
 echo.
@@ -16,13 +16,13 @@ echo ============================================================
 echo.
 
 REM Open firewall for port 8080
-netsh advfirewall firewall delete rule name="ISL Translator 8080" >nul 2>&1
-netsh advfirewall firewall add rule name="ISL Translator 8080" protocol=TCP dir=in localport=8080 action=allow
+netsh advfirewall firewall delete rule name="ASL Translator 8080" >nul 2>&1
+netsh advfirewall firewall add rule name="ASL Translator 8080" protocol=TCP dir=in localport=8080 action=allow
 echo Firewall rule added for port 8080.
 echo.
 
 REM Temporarily rename certs so app starts in HTTP mode
-cd /d e:\downloads\isl_translator_project\backend
+cd /d e:\downloads\asl_translator_project\backend
 if exist cert.pem (
     ren cert.pem cert.pem.ssl_backup
     echo SSL cert hidden - starting in HTTP mode

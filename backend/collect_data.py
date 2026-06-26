@@ -4,7 +4,7 @@ import mediapipe as mp
 import numpy as np
 import time
 
-print("--- ISL Dataset Collector ---")
+print("--- ASL Dataset Collector ---")
 
 # Setup MediaPipe 
 # Note: Since the newer mediapipe tasks API can be complex locally, we will try standard mp.solutions

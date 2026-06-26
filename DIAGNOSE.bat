@@ -1,10 +1,10 @@
 @echo off
 setlocal enabledelayedexpansion
-title ISL Translator - Network Diagnostics
+title ASL Translator - Network Diagnostics
 
 echo.
 echo ================================================================
-echo   ISL Translator -- Network Diagnostics
+echo   ASL Translator -- Network Diagnostics
 echo ================================================================
 
 :: ── Admin check ──────────────────────────────────────────────────
@@ -21,8 +21,8 @@ echo.
 echo [1] Opening firewall ports (force)...
 netsh advfirewall firewall delete rule name="ISL 8443 IN"  >nul 2>&1
 netsh advfirewall firewall delete rule name="ISL 8080 IN"  >nul 2>&1
-netsh advfirewall firewall delete rule name="ISL Translator 8443" >nul 2>&1
-netsh advfirewall firewall delete rule name="ISL Translator 8080" >nul 2>&1
+netsh advfirewall firewall delete rule name="ASL Translator 8443" >nul 2>&1
+netsh advfirewall firewall delete rule name="ASL Translator 8080" >nul 2>&1
 netsh advfirewall firewall add rule name="ISL 8443 IN" protocol=TCP dir=in localport=8443 action=allow
 netsh advfirewall firewall add rule name="ISL 8080 IN" protocol=TCP dir=in localport=8080 action=allow
 echo     Done.

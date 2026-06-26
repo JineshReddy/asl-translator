@@ -1,5 +1,5 @@
 """
-ISL Dataset Collector — ml/collect_data.py
+ASL Dataset Collector — ml/collect_data.py
 ===========================================
 Collects hand landmarks using webcam + MediaPipe and saves to dataset.csv.
 
@@ -74,7 +74,7 @@ hands = mp_hands.Hands(
 )
 
 print("\n" + "=" * 52)
-print("  ISL Dataset Collector")
+print("  ASL Dataset Collector")
 print("=" * 52)
 print("  Press A–Z  → record ONE frame for that letter")
 print("  Press SPACE → repeat last letter (batch mode)")
@@ -123,7 +123,7 @@ while True:
         cv2.putText(frame, line, (w - 110, 90 + j * 22),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.5, (180, 220, 255), 1)
 
-    cv2.imshow("ISL Data Collector — Press A-Z to record", frame)
+    cv2.imshow("ASL Data Collector — Press A-Z to record", frame)
     key = cv2.waitKey(1) & 0xFF
 
     if key == ord('q'):
