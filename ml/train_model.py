@@ -18,8 +18,8 @@ Usage:
     python ml/train_model.py --mode dense    # Force Dense (legacy)
 
 Output:
-    LSTM   -> backend/model/isl_model_lstm.h5  + scaler.pkl + classes.json + model_config.json
-    Dense  -> backend/model/isl_model.h5       + scaler.pkl + classes.json + model_config.json
+    LSTM   -> backend/model/asl_model_lstm.h5  + scaler.pkl + classes.json + model_config.json
+    Dense  -> backend/model/asl_model.h5       + scaler.pkl + classes.json + model_config.json
 """
 
 import os
@@ -267,7 +267,7 @@ def train_lstm(args):
         print(f"  {c:15s}: {acc_c:5.1f}%  {bar}{flag}")
 
     # ── Save ──────────────────────────────────────────────────────────────────
-    model_path = MODEL_DIR / "isl_model_lstm.h5"
+    model_path = MODEL_DIR / "asl_model_lstm.h5"
     model.save(str(model_path))
     print(f"\n[SAVE] LSTM model saved  -> {model_path}")
 
@@ -427,7 +427,7 @@ def train_dense(args):
         flag = "  <- needs more data" if acc_c < 70 else ""
         print(f"  {c:15s}: {acc_c:5.1f}%  {bar}{flag}")
 
-    model_path = MODEL_DIR / "isl_model.h5"
+    model_path = MODEL_DIR / "asl_model.h5"
     model.save(str(model_path))
     print(f"\n[SAVE] Dense model saved  -> {model_path}")
 

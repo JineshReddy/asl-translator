@@ -56,8 +56,8 @@ app.add_middleware(
 # ─────────────────────────────────────────────
 BASE_DIR     = Path(__file__).parent
 MODEL_DIR    = BASE_DIR / "model"
-MODEL_PATH_DENSE = MODEL_DIR / "isl_model.h5"
-MODEL_PATH_LSTM  = MODEL_DIR / "isl_model_lstm.h5"
+MODEL_PATH_DENSE = MODEL_DIR / "asl_model.h5"
+MODEL_PATH_LSTM  = MODEL_DIR / "asl_model_lstm.h5"
 SCALER_PATH  = MODEL_DIR / "scaler.pkl"
 FRONTEND_DIR = BASE_DIR.parent / "frontend"
 DATASET_PATH = BASE_DIR.parent / "ml" / "dataset.csv"
